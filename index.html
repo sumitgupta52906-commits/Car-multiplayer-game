@@ -70,7 +70,6 @@
       transition: opacity 0.18s ease;
     }
 
-    /* OX NOVA Inspired Chat & Floating Bubbles */
     .ah-chat-launcher {
       width: 42px;
       height: 42px;
@@ -256,7 +255,6 @@
   <div id="speed-fx" class="fixed inset-0 z-10"></div>
   <div id="ahFloatingChat"></div>
 
-  <!-- PORTRAIT ROTATE OVERLAY -->
   <div id="rotate-guard" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex-col items-center justify-center p-6 text-center">
     <div class="w-20 h-20 rounded-3xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center mb-4">
       <svg class="w-10 h-10 text-sky-400 animate-tilt" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -273,21 +271,18 @@
     </button>
   </div>
 
-  <!-- TOAST -->
   <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
     <div class="glass-hud px-4 py-1.5 rounded-full text-xs font-semibold text-sky-200 border border-sky-400/40 text-center max-w-[90vw]">
       <span id="toast-text">Ready</span>
     </div>
   </div>
 
-  <!-- COMBO POPUP -->
   <div id="combo" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-all duration-200 scale-90">
     <div id="combo-text" class="px-4 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-hud font-extrabold text-xl uppercase tracking-wider shadow-lg">
       NEAR MISS +$50
     </div>
   </div>
 
-  <!-- MAIN MENU -->
   <div id="menu-ui" class="fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
     <div class="flex items-center justify-between gap-2 pointer-events-auto flex-wrap">
       <div class="glass-hud rounded-2xl px-4 py-2 flex items-center gap-3">
@@ -388,7 +383,6 @@
     </div>
   </div>
 
-  <!-- GAMEPLAY HUD -->
   <div id="hud-ui" class="hidden fixed inset-0 z-20 pointer-events-none">
     <div class="fixed top-2.5 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
       <div class="glass-hud rounded-2xl px-3.5 py-1.5 flex items-center gap-4 pointer-events-auto">
@@ -423,7 +417,6 @@
       </div>
     </div>
 
-    <!-- Center Speedometer -->
     <div class="fixed bottom-2.5 left-1/2 -translate-x-1/2 pointer-events-none">
       <div class="glass-hud rounded-2xl px-4 py-2 flex items-center gap-4">
         <div class="flex items-baseline gap-1">
@@ -443,14 +436,12 @@
       </div>
     </div>
 
-    <!-- Left Steering + Chat Button -->
     <div class="fixed bottom-4 left-4 flex items-center gap-2.5 pointer-events-auto">
       <button id="btn-chat-toggle" class="ah-chat-launcher" title="Chat">💬</button>
       <button id="pad-left" class="pedal w-15 h-15 sm:w-18 sm:h-18 rounded-2xl font-hud font-extrabold text-2xl px-4 py-3">◀</button>
       <button id="pad-right" class="pedal w-15 h-15 sm:w-18 sm:h-18 rounded-2xl font-hud font-extrabold text-2xl px-4 py-3">▶</button>
     </div>
 
-    <!-- OX NOVA Style Chat Panel -->
     <div id="ahChatPanel" class="ah-chat-panel">
       <div class="ah-chat-header">
         <div class="flex gap-1">
@@ -482,7 +473,6 @@
       </div>
     </div>
 
-    <!-- Right Pedals -->
     <div class="fixed bottom-4 right-4 flex flex-col items-end gap-2 pointer-events-auto">
       <div class="flex items-center gap-2">
         <button id="pad-nos" class="pedal px-3.5 h-10 rounded-xl font-hud font-extrabold text-xs sm:text-sm text-sky-300 uppercase">⚡ NOS</button>
@@ -495,7 +485,6 @@
     </div>
   </div>
 
-  <!-- PAUSE MODAL -->
   <div id="pause-ui" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-hud rounded-3xl p-6 w-full max-w-sm text-center">
       <h2 class="font-hud text-3xl font-extrabold text-white">RACE PAUSED</h2>
@@ -507,7 +496,6 @@
     </div>
   </div>
 
-  <!-- SUMMARY MODAL -->
   <div id="summary-ui" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-hud rounded-3xl p-6 w-full max-w-md text-center border border-sky-400/30">
       <div id="sum-sub" class="text-xs font-bold uppercase tracking-widest text-amber-400">Run Complete</div>
@@ -546,6 +534,8 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
     import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+    const WS_URL = "wss://car-multiplayer-game.onrender.com";
 
     const CARS = [
       { id: 0, name: 'FALCON GT',    url: 'https://cdn.tinyglb.com/models/a2f5ed8f3983490884b0a05444e5b8be.glb', maxSpeed: 90,  accel: 35, handling: 2.05, speedTxt: '324 KM/H', handleTxt: '9.0 / 10', speedPct: '84%', handlePct: '88%', color: 0x0ea5e9 },
@@ -957,7 +947,7 @@
     selectPlayerCar(0);
 
     // =========================================================================
-    // 6. RANDOM MATCHMAKING + CHAT (FIXED RELATIVE SYNC)
+    // RANDOM MATCHMAKING + CHAT
     // =========================================================================
     const mp = {
       enabled: false,
@@ -1087,15 +1077,15 @@
         mp.socket = null;
       }
 
-      const wsUrl = "wss://car-multiplayer-game.onrender.com";
-      setMpUi('Finding...', 'QUEUE');
-      showToast('Searching for random live racer...');
+      setMpUi('Connecting...', 'QUEUE');
+      showToast('Connecting to multiplayer server...');
 
-      const ws = new WebSocket(wsUrl);
+      const ws = new WebSocket(WS_URL);
       mp.socket = ws;
 
       ws.onopen = () => {
         mp.enabled = true;
+        setMpUi('Finding...', 'QUEUE');
         ws.send(JSON.stringify({
           type: 'joinQueue',
           name: `Racer_${Math.floor(100 + Math.random() * 900)}`,
@@ -1112,6 +1102,7 @@
           mp.myId = msg.id;
         } else if (msg.type === 'waiting') {
           setMpUi('Waiting...', 'QUEUE');
+          showToast('Waiting for another racer to press RANDOM MP...');
         } else if (msg.type === 'matchFound') {
           mp.matchId = msg.matchId;
           mp.opponentName = msg.opponentName || 'Opponent';
@@ -1142,8 +1133,7 @@
 
       ws.onerror = () => {
         setMpUi('Offline', 'SOLO');
-        showToast('Server offline — playing solo');
-        startRace();
+        showToast('Server connection failed — try again in a moment');
       };
 
       ws.onclose = () => {
@@ -1175,7 +1165,6 @@
         if (!peer.init) continue;
         const myProgressZ = race.z - race.startZ;
         const peerProgressZ = peer.targetZ - (peer.startZ ?? 0);
-        // Keep opponent visible within a comfortable window around player's current z
         const deltaZ = THREE.MathUtils.clamp(peerProgressZ - myProgressZ, -18, 45);
         const desiredX = peer.targetX;
         const desiredZ = race.z + deltaZ;
