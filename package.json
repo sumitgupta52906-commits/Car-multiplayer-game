@@ -1,0 +1,12 @@
+{
+  "name": "apex-horizon-mp-server",
+  "version": "1.0.0",
+  "description": "Random matchmaking and chat WebSocket server for APEX HORIZON 3D",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
