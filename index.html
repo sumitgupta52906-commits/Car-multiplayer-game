@@ -547,9 +547,6 @@
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
     import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-    // =========================================================================
-    // 1. ALL 8 SPORTS CARS CONFIG
-    // =========================================================================
     const CARS = [
       { id: 0, name: 'FALCON GT',    url: 'https://cdn.tinyglb.com/models/a2f5ed8f3983490884b0a05444e5b8be.glb', maxSpeed: 90,  accel: 35, handling: 2.05, speedTxt: '324 KM/H', handleTxt: '9.0 / 10', speedPct: '84%', handlePct: '88%', color: 0x0ea5e9 },
       { id: 1, name: 'VIPER GT-R',   url: 'https://cdn.tinyglb.com/models/3a48291a81834ed5bb4dbbca3782787b.glb', maxSpeed: 93,  accel: 36, handling: 2.10, speedTxt: '335 KM/H', handleTxt: '9.1 / 10', speedPct: '87%', handlePct: '90%', color: 0xef4444 },
@@ -563,9 +560,6 @@
 
     const state = { coins: 5000, selectedCar: 0, neon: 'none', env: 'alpine', mode: 'endless', muted: false };
 
-    // =========================================================================
-    // 2. ENGINE AUDIO
-    // =========================================================================
     class SoundEngine {
       constructor() { this.ctx = null; this.osc1 = null; this.osc2 = null; this.gain = null; this.ready = false; }
       init() {
@@ -626,9 +620,6 @@
     }
     const sound = new SoundEngine();
 
-    // =========================================================================
-    // 3. THREE.JS SCENE
-    // =========================================================================
     function makeAsphalt() {
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
@@ -696,9 +687,6 @@
       }
     }
 
-    // =========================================================================
-    // 4. ROAD, SAFE SIDE TREES & ALPINE MOUNTAINS
-    // =========================================================================
     const ROAD_W = 16.5;
     const CHUNK_L = 70;
     const CHUNK_N = 6;
@@ -786,9 +774,6 @@
       chunks.push(ch);
     }
 
-    // =========================================================================
-    // 5. SPORTS CAR BUILDER
-    // =========================================================================
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
     dracoLoader.setDecoderConfig({ type: 'js' });
@@ -972,7 +957,7 @@
     selectPlayerCar(0);
 
     // =========================================================================
-    // 6. RANDOM MATCHMAKING + CHAT (OX NOVA STYLE)
+    // 6. RANDOM MATCHMAKING + CHAT (FIXED RELATIVE SYNC)
     // =========================================================================
     const mp = {
       enabled: false,
@@ -1067,7 +1052,16 @@
       const rig = createSportsCarRig(spec.color);
       scene.add(rig.root);
       attachGlbToRig(spec, rig);
-      const peer = { id, carId, rig, targetX: 0, targetZ: 0, targetRotY: 0, init: false };
+      const peer = {
+        id,
+        carId,
+        rig,
+        startZ: null,
+        targetX: 0,
+        targetZ: 0,
+        targetRotY: 0,
+        init: false
+      };
       mp.peers.set(id, peer);
       return peer;
     }
@@ -1127,11 +1121,13 @@
         } else if (msg.type === 'state') {
           if (msg.id === mp.myId) return;
           const peer = getOrCreatePeer(msg.id, msg.carId, msg.neon);
+          const rawZ = Number(msg.z) || 0;
+          if (peer.startZ === null) peer.startZ = rawZ;
           peer.targetX = Number(msg.x) || 0;
-          peer.targetZ = Number(msg.z) || 0;
+          peer.targetZ = rawZ;
           peer.targetRotY = Number(msg.rotY) || 0;
           if (!peer.init) {
-            peer.rig.root.position.set(peer.targetX, 0, peer.targetZ);
+            peer.rig.root.position.set(peer.targetX, 0, race.z + 6);
             peer.rig.root.rotation.y = peer.targetRotY;
             peer.init = true;
           }
@@ -1176,10 +1172,18 @@
       }
 
       for (const peer of mp.peers.values()) {
+        if (!peer.init) continue;
+        const myProgressZ = race.z - race.startZ;
+        const peerProgressZ = peer.targetZ - (peer.startZ ?? 0);
+        // Keep opponent visible within a comfortable window around player's current z
+        const deltaZ = THREE.MathUtils.clamp(peerProgressZ - myProgressZ, -18, 45);
+        const desiredX = peer.targetX;
+        const desiredZ = race.z + deltaZ;
+
         const px = peer.rig.root.position.x;
         const pz = peer.rig.root.position.z;
-        peer.rig.root.position.x += (peer.targetX - px) * Math.min(1, 14 * dt);
-        peer.rig.root.position.z += (peer.targetZ - pz) * Math.min(1, 14 * dt);
+        peer.rig.root.position.x += (desiredX - px) * Math.min(1, 14 * dt);
+        peer.rig.root.position.z += (desiredZ - pz) * Math.min(1, 14 * dt);
         peer.rig.root.rotation.y = peer.targetRotY;
         const moved = Math.hypot(peer.rig.root.position.x - px, peer.rig.root.position.z - pz);
         peer.rig.spinWheels.forEach(w => { w.rotation.x += moved / 0.38; });
@@ -1188,9 +1192,6 @@
 
     document.getElementById('btn-random-mp').addEventListener('click', startRandomMatchmaking);
 
-    // =========================================================================
-    // 7. TRAFFIC & PICKUPS
-    // =========================================================================
     const LANES = [-5.2, 0, 5.2];
     const trafficRigs = [];
 
@@ -1246,15 +1247,12 @@
       }
     }
 
-    // =========================================================================
-    // 8. GAMEPLAY STATE & MAIN LOOP
-    // =========================================================================
     let screenMode = 'MENU';
     let camMode = 'chase';
     let orbit = 0.65;
     const keys = { gas: false, brake: false, left: false, right: false, drift: false, nos: false };
     const race = {
-      x: 0, z: 0, speed: 0, prevSpeed: 0, topSpeed: 0,
+      x: 0, z: 0, startZ: 0, speed: 0, prevSpeed: 0, topSpeed: 0,
       heading: 0, slip: 0, bodyRoll: 0, bodyPitch: 0,
       nos: 100, dist: 0, score: 0, driftPts: 0, coins: 0, miss: 0,
       timeLeft: 90, spawnTimer: 0
@@ -1299,7 +1297,11 @@
     function startRace() {
       sound.init();
       clearObjects();
-      race.x = 0; race.z = 0; race.speed = 0; race.prevSpeed = 0; race.topSpeed = 0;
+      for (const peer of mp.peers.values()) {
+        peer.startZ = null;
+        peer.init = false;
+      }
+      race.x = 0; race.z = 0; race.startZ = 0; race.speed = 0; race.prevSpeed = 0; race.topSpeed = 0;
       race.heading = 0; race.slip = 0; race.bodyRoll = 0; race.bodyPitch = 0;
       race.nos = 100; race.dist = 0; race.score = 0; race.driftPts = 0;
       race.coins = 0; race.miss = 0; race.timeLeft = 90; race.spawnTimer = 0;
